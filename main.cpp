@@ -4,12 +4,12 @@
 using namespace std;
 
 int main() {
+    sqlite3* db=nullptr;
     sqlite3_open("spese.db", &db);
+    sqlite3_exec(db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
     for (int c=0; c==0;) { 
-         
         int s;
         string categoria;
-        sqlite3* db=nullptr;
         const char* sql = ("CREATE TABLE IF NOT EXISTS Budget (id INTEGER PRIMARY KEY, categorie CHAR(20) UNIQUE NOT NULL, budget FLOAT, Anno_budget INTEGER, Mese_budget INTEGER, Spese_tot FLOAT)");
         char* errore = nullptr;
         int risultato = sqlite3_exec(db, sql, nullptr, nullptr, &errore);
@@ -80,14 +80,14 @@ int main() {
                                         int idCategoria = sqlite3_column_int(stmt, 0);
                                         cout << "Categoria selezionata: " << categoria << endl;
                                         sqlite3_finalize(stmt); 
-                                        string sql = ("CREATE TABLE IF NOT EXISTS " + categoria + " (id_Spesa INTEGER PRIMARY KEY, Anno INTEGER CHECK ((Anno >= 1999) AND (Anno <= 2100)), Mese INTEGER CHECK ((Mese > 0) AND (Mese < 13)), Giorno INTEGER CHECK ((Giorno > 0) AND (Giorno < 32)), spesa FLOAT, id_Categoria INTEGER, Descrizione CHAR(50), FOREIGN KEY(id_Categoria) REFERENCES Budget(id))");
+                                        string sql = ("CREATE TABLE IF NOT EXISTS " + categoria + " (id_Spesa INTEGER PRIMARY KEY, Anno INTEGER CHECK ((Anno >= 1900) AND (Anno <= 2100)), Mese INTEGER CHECK ((Mese > 0) AND (Mese < 13)), Giorno INTEGER CHECK ((Giorno > 0) AND (Giorno < 32)), spesa FLOAT, Descrizione CHAR(50), id_Categoria INTEGER, FOREIGN KEY(id_Categoria) REFERENCES Budget(id))");
                                         char* errore = nullptr;
                                         int risultato = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errore);
                                         if (risultato != SQLITE_OK) {
                                                 cout << "Errore SQL: " << errore << endl;
                                                 sqlite3_free(errore);
                                         } 
-                                        string sql4 = ("CREATE TABLE IF NOT EXISTS Spese_Totali (id_Spesa INTEGER PRIMARY KEY, Anno INTEGER CHECK ((Anno >= 1999) AND (Anno <= 2100)), Mese INTEGER CHECK ((Mese > 0) AND (Mese < 13)), Giorno INTEGER CHECK ((Giorno > 0) AND (Giorno < 32)), spesa FLOAT, id_Categoria INTEGER, FOREIGN KEY(id_Categoria) REFERENCES Budget(id))");
+                                        string sql4 = ("CREATE TABLE IF NOT EXISTS Spese_Totali (id_Spesa INTEGER PRIMARY KEY, Anno INTEGER CHECK ((Anno >= 1900) AND (Anno <= 2100)), Mese INTEGER CHECK ((Mese > 0) AND (Mese < 13)), Giorno INTEGER CHECK ((Giorno > 0) AND (Giorno < 32)), spesa FLOAT, id_Categoria INTEGER, FOREIGN KEY(id_Categoria) REFERENCES Budget(id))");
                                         char* errore4 = nullptr;
                                         int risultato4 = sqlite3_exec(db, sql4.c_str(), nullptr, nullptr, &errore);
                                         if (risultato4 != SQLITE_OK) {
@@ -168,15 +168,15 @@ int main() {
                                         else {
                                                 decisione = "";
                                         }
-                                        string dat = "INSERT INTO " + categoria + " (id_Spesa, Anno, Mese, Giorno, spesa, id_Categoria, Descrizione) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                                        string dat = "INSERT INTO " + categoria + " (id_Spesa, Anno, Mese, Giorno, spesa, Descrizione, id_Categoria) VALUES (?, ?, ?, ?, ?, ?, ?)";
                                         sqlite3_stmt* stmt;
                                         sqlite3_prepare_v2(db, dat.c_str(), -1, &stmt, nullptr);
                                         sqlite3_bind_int(stmt, 2, anno);
                                         sqlite3_bind_int(stmt, 3, mese);
                                         sqlite3_bind_int(stmt, 4, giorno);
                                         sqlite3_bind_double(stmt, 5, spesa);
+                                         sqlite3_bind_text(stmt, 6, descrizione.c_str(), -1, SQLITE_STATIC);
                                         sqlite3_bind_int(stmt, 7, idCategoria);
-                                        sqlite3_bind_text(stmt, 6, descrizione.c_str(), -1, SQLITE_STATIC);
                                         sqlite3_step(stmt);
                                         sqlite3_finalize(stmt);
                                         string dat2 = "INSERT INTO Spese_Totali (id_Spesa, Anno, Mese, Giorno, spesa, id_Categoria) VALUES (?, ?, ?, ?, ?, ?)";
@@ -435,5 +435,5 @@ int main() {
             default: cout << "Scelta non valida. Riprova." << endl;
         }
     }
-    sqlite_close (db);
+    sqlite3_close(db);
 }      
